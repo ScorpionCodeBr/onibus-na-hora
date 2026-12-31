@@ -61,7 +61,15 @@ Three pieces, all free software, no server required:
    error comes with an explanation of what is wrong and how to fix it —
    written for the clerk who filled the spreadsheet, not for a
    programmer.
-3. **Generated offline timetable app.** From the GTFS, the kit generates
+3. **Fares (optional).** If the municipality fills in the
+   `fare_attributes.csv` template (price, currency, payment method,
+   transfer rules) and `fare_rules.csv` (which routes or zones the fare
+   applies to), the converter emits `fare_attributes.txt` and
+   `fare_rules.txt` in the feed, the validator checks price, currency,
+   payment method and references in plain language, and the timetable
+   app shows the fare to the passenger. Without the templates, the feed
+   stays valid — fares are an optional GTFS layer.
+4. **Generated offline timetable app.** From the GTFS, the kit generates
    a static timetable page: the passenger searches a stop and sees the
    next departures computed on their own device from the static
    schedule. After the first load it works **without internet** —

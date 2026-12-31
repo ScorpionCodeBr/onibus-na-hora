@@ -22,6 +22,9 @@ REQUIRED_FIELDS = {
     "calendar": ["service_id", "monday", "tuesday", "wednesday", "thursday",
                  "friday", "saturday", "sunday", "start_date", "end_date"],
     "calendar_dates": ["service_id", "date", "exception_type"],
+    "fare_attributes": ["fare_id", "price", "currency_type",
+                        "payment_method"],
+    "fare_rules": ["fare_id"],
 }
 
 
@@ -70,6 +73,8 @@ def validate(source):
     _dup_check(tables.get("routes", []), "route_id", "routes", issues)
     _dup_check(tables.get("trips", []), "trip_id", "trips", issues)
     _dup_check(tables.get("calendar", []), "service_id", "calendar", issues)
+    _dup_check(tables.get("fare_attributes", []), "fare_id",
+               "fare_attributes", issues)
 
     stop_ids = {r["stop_id"] for r in tables["stops"]}
     route_ids = {r["route_id"] for r in tables["routes"]}
@@ -178,6 +183,94 @@ def validate(source):
                 "warning", "service_never_runs",
                 f"calendar: service '{row['service_id']}' has 0 on every "
                 f"weekday, so it never runs. Mark at least one day with 1."))
+
+    # ---- fares (optional tables: checked only when present) ----
+    agency_ids = {r.get("agency_id", "") for r in tables.get("agency", [])
+                  if r.get("agency_id")}
+    fare_ids = {r["fare_id"] for r in tables.get("fare_attributes", [])
+                if r.get("fare_id")}
+    zone_ids = {r["zone_id"] for r in tables["stops"] if r.get("zone_id")}
+
+    for row in tables.get("fare_attributes", []):
+        fid = row.get("fare_id", "?")
+        try:
+            price = float(row["price"])
+            if price < 0:
+                raise ValueError
+        except (ValueError, KeyError):
+            issues.append(Issue(
+                "error", "bad_fare_price",
+                f"fare_attributes: fare '{fid}' has price "
+                f"'{row.get('price', '')}', which is not a valid amount. "
+                f"Write the price with a dot as decimal separator and "
+                f"never negative, e.g. 4.50."))
+        currency = (row.get("currency_type") or "").strip()
+        if not (len(currency) == 3 and currency.isalpha()
+                and currency == currency.upper()):
+            issues.append(Issue(
+                "error", "bad_currency",
+                f"fare_attributes: fare '{fid}' has currency_type "
+                f"'{currency}'. Use the 3-letter code of the currency, "
+                f"e.g. BRL for Brazilian reais."))
+        if (row.get("payment_method") or "").strip() not in ("0", "1"):
+            issues.append(Issue(
+                "error", "bad_payment_method",
+                f"fare_attributes: fare '{fid}' has payment_method "
+                f"'{row.get('payment_method', '')}'. Use 0 when the "
+                f"passenger pays on board, or 1 when the fare is paid "
+                f"before boarding."))
+        transfers = (row.get("transfers") or "").strip()
+        if transfers not in ("", "0", "1", "2"):
+            issues.append(Issue(
+                "error", "bad_transfers",
+                f"fare_attributes: fare '{fid}' has transfers "
+                f"'{transfers}'. Leave it empty for unlimited transfers, "
+                f"or use 0 (no transfer), 1 (one transfer) or 2 (two "
+                f"transfers)."))
+        duration = (row.get("transfer_duration") or "").strip()
+        if duration:
+            try:
+                if int(duration) < 0:
+                    raise ValueError
+            except ValueError:
+                issues.append(Issue(
+                    "error", "bad_transfer_duration",
+                    f"fare_attributes: fare '{fid}' has "
+                    f"transfer_duration '{duration}'. Write the number "
+                    f"of seconds a transfer stays valid, e.g. 7200 for "
+                    f"two hours, or leave it empty."))
+        agency = (row.get("agency_id") or "").strip()
+        if agency and agency_ids and agency not in agency_ids:
+            issues.append(Issue(
+                "error", "unknown_agency",
+                f"fare_attributes: fare '{fid}' refers to agency "
+                f"'{agency}', which does not exist in agency. Add the "
+                f"agency or correct the code."))
+
+    for row in tables.get("fare_rules", []):
+        fid = row.get("fare_id", "?")
+        if fid not in fare_ids:
+            issues.append(Issue(
+                "error", "unknown_fare",
+                f"fare_rules: a rule refers to fare '{fid}', which does "
+                f"not exist in fare_attributes. Add the fare there or "
+                f"correct the code."))
+        route = (row.get("route_id") or "").strip()
+        if route and route not in route_ids:
+            issues.append(Issue(
+                "error", "unknown_route",
+                f"fare_rules: the rule for fare '{fid}' refers to route "
+                f"'{route}', which does not exist in routes. Add the "
+                f"route or correct the code."))
+        for field in ("origin_id", "destination_id", "contains_id"):
+            zone = (row.get(field) or "").strip()
+            if zone and zone not in zone_ids:
+                issues.append(Issue(
+                    "error", "unknown_zone",
+                    f"fare_rules: the rule for fare '{fid}' uses "
+                    f"{field} '{zone}', but no stop has that zone_id. "
+                    f"Fill the zone_id column in stops or correct the "
+                    f"code."))
 
     return issues
 

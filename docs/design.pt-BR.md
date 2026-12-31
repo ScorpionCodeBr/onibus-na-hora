@@ -62,7 +62,15 @@ Três peças, todas em software livre e sem servidor:
    e calendário. Cada erro vem com a explicação do que está errado e
    como corrigir — escrito para o servidor que preencheu a planilha, não
    para um programador.
-3. **Aplicativo de horários offline gerado.** A partir do GTFS, o kit
+3. **Tarifas (opcional).** Se o município preencher os modelos
+   `fare_attributes.csv` (preço, moeda, forma de pagamento, regras de
+   integração/baldeação) e `fare_rules.csv` (a quais linhas ou zonas a
+   tarifa se aplica), o conversor emite `fare_attributes.txt` e
+   `fare_rules.txt` no feed, o validador confere preço, moeda, forma de
+   pagamento e referências em linguagem simples, e o aplicativo de
+   horários mostra a tarifa ao passageiro. Sem os modelos, o feed
+   continua válido — tarifa é camada opcional do GTFS.
+4. **Aplicativo de horários offline gerado.** A partir do GTFS, o kit
    gera uma página estática de horários: o passageiro busca o ponto e vê
    as próximas saídas calculadas no próprio aparelho, a partir do
    horário programado. Depois do primeiro acesso, funciona **sem

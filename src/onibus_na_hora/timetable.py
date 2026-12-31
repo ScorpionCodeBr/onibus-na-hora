@@ -87,6 +87,8 @@ class Timetable:
             "stop_times": self.tables.get("stop_times", []),
             "calendar": self.tables.get("calendar", []),
             "calendar_dates": self.tables.get("calendar_dates", []),
+            "fare_attributes": self.tables.get("fare_attributes", []),
+            "fare_rules": self.tables.get("fare_rules", []),
         }
 
 
@@ -105,6 +107,7 @@ h1{font-size:1.4rem} input,select{width:100%;padding:12px;font-size:1rem;border-
 </style></head><body><main>
 <h1>__TITLE__</h1>
 <p class="note">__SUBTITLE__</p>
+<div id="fares"></div>
 <label>__PICK_STOP__</label>
 <input id="q" list="stops" placeholder="...">
 <datalist id="stops"></datalist>
@@ -143,6 +146,12 @@ function nextDeps(stopId, when, limit){
   out.sort((a,b) => a.m - b.m);
   return out.slice(0, limit || 8);
 }
+const faresBox = document.getElementById("fares");
+if (FEED.fare_attributes && FEED.fare_attributes.length){
+  faresBox.innerHTML = '<div class="card">' + FEED.fare_attributes.map(f =>
+    '<div class="dep"><span>__FARE__</span><span class="time">' +
+    f.price + ' ' + f.currency_type + '</span></div>').join("") + '</div>';
+}
 const q = document.getElementById("q"), dl = document.getElementById("stops"), out = document.getElementById("out");
 FEED.stops.forEach(s => { const o = document.createElement("option"); o.value = s.stop_name; o.dataset.id = s.stop_id; dl.appendChild(o); });
 q.addEventListener("change", () => {
@@ -162,13 +171,13 @@ q.addEventListener("change", () => {
 
 TEXTS = {
     "pt": dict(title="Horários de Ônibus", subtitle="Horários programados (dados estáticos). Sem previsão em tempo real.",
-               pick="Escolha o ponto de ônibus", no="Nenhuma saída encontrada nos próximos dias para este ponto.",
+               pick="Escolha o ponto de ônibus", fare="Tarifa", no="Nenhuma saída encontrada nos próximos dias para este ponto.",
                offline="Feito com Ônibus na Hora. Depois do primeiro acesso, esta página funciona sem internet."),
     "en": dict(title="Bus Timetable", subtitle="Scheduled times (static data). No real-time prediction.",
-               pick="Choose your bus stop", no="No departures found in the next days for this stop.",
+               pick="Choose your bus stop", fare="Fare", no="No departures found in the next days for this stop.",
                offline="Made with Ônibus na Hora. After the first load, this page works without internet."),
     "es": dict(title="Horarios de Autobús", subtitle="Horarios programados (datos estáticos). Sin predicción en tiempo real.",
-               pick="Elige tu parada", no="No se encontraron salidas en los próximos días para esta parada.",
+               pick="Elige tu parada", fare="Tarifa", no="No se encontraron salidas en los próximos días para esta parada.",
                offline="Hecho con Ônibus na Hora. Después de la primera carga, esta página funciona sin internet."),
 }
 
@@ -181,6 +190,7 @@ def generate_app(source, out_path, lang="pt"):
             .replace("__TITLE__", texts["title"])
             .replace("__SUBTITLE__", texts["subtitle"])
             .replace("__PICK_STOP__", texts["pick"])
+            .replace("__FARE__", texts["fare"])
             .replace("__NO_SERVICE__", texts["no"])
             .replace("__OFFLINE_NOTE__", texts["offline"])
             .replace("__FEED_JSON__", json.dumps(tt.feed_json(),

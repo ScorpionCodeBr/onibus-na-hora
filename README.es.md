@@ -20,7 +20,11 @@ paso para el municipio pequeño:
    archivos y campos obligatorios, integridad referencial, sanidad de
    los horarios, códigos duplicados — relatadas como instrucciones que
    un funcionario no técnico puede ejecutar.
-3. **Aplicación de horarios sin conexión.** Una página HTML estática
+3. **Tarifas (opcional).** Completando `fare_attributes` /
+   `fare_rules`, el feed lleva la tarifa (precio, moneda, forma de
+   pago, transbordo); el validador la revisa y la aplicación la
+   muestra. Sin ellos, el feed sigue siendo válido.
+4. **Aplicación de horarios sin conexión.** Una página HTML estática
    generada del feed: el pasajero busca la parada y ve las próximas
    salidas programadas, calculadas en su propio aparato. Después del
    primer acceso, funciona sin internet.

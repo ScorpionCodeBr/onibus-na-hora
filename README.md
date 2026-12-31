@@ -16,7 +16,11 @@ kit is the step-by-step bridge for a small municipality:
 2. **Plain-language validator.** Structural checks — required files and
    fields, referential integrity, time sanity, duplicate IDs — reported
    as instructions a non-technical clerk can act on.
-3. **Offline timetable app.** One static HTML page generated from the
+3. **Fares (optional).** Fill `fare_attributes` / `fare_rules` and the
+   feed carries the fare (price, currency, payment method, transfers);
+   the validator checks them and the app shows the fare. Without them
+   the feed stays valid.
+4. **Offline timetable app.** One static HTML page generated from the
    feed: passengers search a stop and see the next scheduled departures,
    computed on-device. After the first load it works without internet.
 

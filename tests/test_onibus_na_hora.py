@@ -152,3 +152,81 @@ def test_generate_app_embeds_feed_and_logic(feed_zip, tmp_path):
     assert "Terminal Central" in html
     assert "nextDeps" in html  # client-side next-departure logic present
     assert "24:20:00" in html  # after-midnight trip embedded
+
+
+# ---------- fares (C1) ----------
+
+def test_convert_includes_fare_files(feed_zip):
+    with zipfile.ZipFile(feed_zip) as zf:
+        names = set(zf.namelist())
+    assert "fare_attributes.txt" in names
+    assert "fare_rules.txt" in names
+    fares = read_table(feed_zip, "fare_attributes.txt")
+    assert fares == [{"fare_id": "UNICA", "price": "4.50",
+                      "currency_type": "BRL", "payment_method": "0",
+                      "transfers": "1", "agency_id": "VMR1",
+                      "transfer_duration": "7200"}]
+    rules = read_table(feed_zip, "fare_rules.txt")
+    assert [r["route_id"] for r in rules] == ["L1", "L2"]
+    assert all(r["fare_id"] == "UNICA" for r in rules)
+
+
+def test_fares_are_optional(tmp_path):
+    src = tmp_path / "sem-tarifas"
+    shutil.copytree(EXAMPLES, src)
+    (src / "fare_attributes.csv").unlink()
+    (src / "fare_rules.csv").unlink()
+    out = tmp_path / "gtfs.zip"
+    summary = convert(src, out)
+    assert "fare_attributes" not in summary["counts"]
+    assert summarise(validate(out))["valid"]
+
+
+def test_validator_catches_unknown_fare_in_rules(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "fare_rules.txt"
+        p.write_text(p.read_text().replace("UNICA", "INEXISTENTE"))
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "unknown_fare" for i in summary["issues"])
+
+
+def test_validator_catches_bad_fare_price(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "fare_attributes.txt"
+        p.write_text(p.read_text().replace("4.50", "-4,50"))
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "bad_fare_price" for i in summary["issues"])
+
+
+def test_validator_catches_bad_payment_method(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "fare_attributes.txt"
+        p.write_text(p.read_text().replace(",BRL,0,", ",BRL,9,"))
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "bad_payment_method" for i in summary["issues"])
+
+
+def test_validator_catches_unknown_zone_in_rules(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "fare_rules.txt"
+        p.write_text(p.read_text().replace("UNICA,L1,,,",
+                                           "UNICA,L1,Z9,,"))
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "unknown_zone" for i in summary["issues"])
+
+
+def test_validator_catches_duplicate_fare_ids(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "fare_attributes.txt"
+        p.write_text(p.read_text() + "UNICA,5.00,BRL,0,,VMR1,\n")
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "duplicate_id" for i in summary["issues"])
+
+
+def test_app_shows_fare_when_present(feed_zip, tmp_path):
+    out = tmp_path / "app.html"
+    generate_app(feed_zip, out, lang="pt")
+    html = out.read_text(encoding="utf-8")
+    assert "fare_attributes" in html
+    assert "4.50" in html and "BRL" in html
+    assert "Tarifa" in html

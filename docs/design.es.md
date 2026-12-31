@@ -66,7 +66,15 @@ Tres piezas, todas software libre y sin servidor:
    calendario. Cada error viene con la explicación de qué está mal y
    cómo corregirlo — escrito para el funcionario que llenó la planilla,
    no para un programador.
-3. **Aplicación de horarios sin conexión generada.** A partir del GTFS,
+3. **Tarifas (opcional).** Si el municipio completa los modelos
+   `fare_attributes.csv` (precio, moneda, forma de pago, reglas de
+   transbordo) y `fare_rules.csv` (a qué líneas o zonas se aplica la
+   tarifa), el conversor emite `fare_attributes.txt` y
+   `fare_rules.txt` en el feed, el validador revisa precio, moneda,
+   forma de pago y referencias en lenguaje simple, y la aplicación de
+   horarios muestra la tarifa al pasajero. Sin los modelos, el feed
+   sigue siendo válido — la tarifa es una capa opcional del GTFS.
+4. **Aplicación de horarios sin conexión generada.** A partir del GTFS,
    el kit genera una página estática de horarios: el pasajero busca la
    parada y ve las próximas salidas calculadas en su propio aparato, a
    partir del horario programado. Después del primer acceso funciona

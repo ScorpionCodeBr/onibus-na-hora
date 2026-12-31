@@ -2,8 +2,10 @@
 fill in any spreadsheet program) into a valid GTFS zip.
 
 Input folder: agency.csv, stops.csv, routes.csv, calendar.csv, trips.csv,
-stop_times.csv (see examples/cidade-ficticia). Output: a GTFS feed zip
-with the corresponding .txt files plus a generated feed_info.txt.
+stop_times.csv (see examples/cidade-ficticia). Optional inputs:
+calendar_dates.csv, fare_attributes.csv and fare_rules.csv — when a city
+fills them in, they are converted too. Output: a GTFS feed zip with the
+corresponding .txt files plus a generated feed_info.txt.
 """
 
 import csv
@@ -15,12 +17,14 @@ from pathlib import Path
 from . import __version__
 
 REQUIRED_INPUTS = ["agency", "stops", "routes", "calendar", "trips", "stop_times"]
+OPTIONAL_INPUTS = ["calendar_dates", "fare_attributes", "fare_rules"]
 
 # Columns kept (and their order) for each GTFS table.
 COLUMNS = {
     "agency": ["agency_id", "agency_name", "agency_url", "agency_timezone",
                "agency_lang", "agency_phone"],
-    "stops": ["stop_id", "stop_name", "stop_lat", "stop_lon", "stop_desc"],
+    "stops": ["stop_id", "stop_name", "stop_lat", "stop_lon", "stop_desc",
+               "zone_id"],
     "routes": ["route_id", "agency_id", "route_short_name", "route_long_name",
                "route_type", "route_desc"],
     "calendar": ["service_id", "monday", "tuesday", "wednesday", "thursday",
@@ -32,6 +36,11 @@ COLUMNS = {
     "calendar_dates": ["service_id", "date", "exception_type"],
     "feed_info": ["feed_publisher_name", "feed_publisher_url", "feed_lang",
                   "feed_start_date", "feed_end_date", "feed_version"],
+    "fare_attributes": ["fare_id", "price", "currency_type",
+                        "payment_method", "transfers", "agency_id",
+                        "transfer_duration"],
+    "fare_rules": ["fare_id", "route_id", "origin_id", "destination_id",
+                   "contains_id"],
 }
 
 
@@ -61,7 +70,7 @@ def convert(input_dir, out_zip, publisher_name="Municipio",
             "missing template files: " + ", ".join(m + ".csv" for m in missing))
 
     tables = {}
-    for table in REQUIRED_INPUTS + ["calendar_dates"]:
+    for table in REQUIRED_INPUTS + OPTIONAL_INPUTS:
         path = input_dir / f"{table}.csv"
         if path.exists():
             tables[table] = _read_csv(path)

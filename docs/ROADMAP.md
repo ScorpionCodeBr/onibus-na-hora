@@ -21,10 +21,10 @@ for it.
 | B2 | README and manifesto in PT/EN/ES, open-implementation note | done |
 | B3 | Trilingual site with the live demo app embedded | done |
 | B4 | Test suite: converter round-trip, seeded validator errors, timetable edge cases | done |
-| C1 | Fares support (fare_attributes / fare_rules templates + validation) | open |
+| C1 | Fares support (fare_attributes / fare_rules templates + validation) | done |
 | C2 | Shapes support (shapes.txt template from a list of map points, drawn route in the app) | open |
 
-**Progress: 10/12 = 83% of v1.0.** Version stays 0.1.x until 12/12.
+**Progress: 11/12 = 92% of v1.0.** Version stays 0.1.x until 12/12.
 
 Post-v1.0, explicitly outside the ruler: GTFS-Realtime (needs vehicle
 GPS — hardware and operations, not code alone), a hosted multi-city

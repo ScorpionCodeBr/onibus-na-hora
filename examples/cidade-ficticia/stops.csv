@@ -1,7 +1,7 @@
-stop_id,stop_name,stop_lat,stop_lon,stop_desc
-P01,Terminal Central,-21.550100,-48.300100,Ponto inicial de todas as linhas
-P02,Praca da Matriz,-21.548200,-48.298500,Em frente a igreja matriz
-P03,Hospital Municipal,-21.545900,-48.295800,Portaria principal do hospital
-P04,Escola Estadual,-21.552300,-48.305200,Ao lado da escola estadual
-P05,Mercado Municipal,-21.549600,-48.301900,Entrada do mercado municipal
-P06,Bairro Alto da Serra,-21.558700,-48.310400,Ponto final do bairro
+stop_id,stop_name,stop_lat,stop_lon,stop_desc,zone_id
+P01,Terminal Central,-21.550100,-48.300100,Ponto inicial de todas as linhas,Z1
+P02,Praca da Matriz,-21.548200,-48.298500,Em frente a igreja matriz,Z1
+P03,Hospital Municipal,-21.545900,-48.295800,Portaria principal do hospital,Z1
+P04,Escola Estadual,-21.552300,-48.305200,Ao lado da escola estadual,Z1
+P05,Mercado Municipal,-21.549600,-48.301900,Entrada do mercado municipal,Z1
+P06,Bairro Alto da Serra,-21.558700,-48.310400,Ponto final do bairro,Z1

@@ -19,7 +19,11 @@ V). Este kit é a ponte passo a passo para o município pequeno:
    arquivos e campos obrigatórios, integridade referencial, sanidade
    dos horários, códigos duplicados — relatadas como instruções que um
    servidor não técnico consegue executar.
-3. **Aplicativo de horários offline.** Uma página HTML estática gerada
+3. **Tarifas (opcional).** Preenchendo `fare_attributes` /
+   `fare_rules`, o feed leva a tarifa (preço, moeda, forma de
+   pagamento, integração); o validador confere e o aplicativo mostra a
+   tarifa. Sem eles, o feed continua válido.
+4. **Aplicativo de horários offline.** Uma página HTML estática gerada
    do feed: o passageiro busca o ponto e vê as próximas saídas
    programadas, calculadas no próprio aparelho. Depois do primeiro
    acesso, funciona sem internet.

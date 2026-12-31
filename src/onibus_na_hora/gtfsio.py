@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 TABLES = ["agency", "stops", "routes", "trips", "stop_times", "calendar",
-          "calendar_dates", "feed_info"]
+          "calendar_dates", "feed_info", "fare_attributes", "fare_rules"]
 
 
 def _parse(text):
