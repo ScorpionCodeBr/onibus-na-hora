@@ -1,0 +1,154 @@
+import csv
+import io
+import shutil
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from onibus_na_hora.convert import convert
+from onibus_na_hora.timetable import Timetable, generate_app
+from onibus_na_hora.validate import summarise, validate
+
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples" / "cidade-ficticia"
+
+
+@pytest.fixture(scope="module")
+def feed_zip(tmp_path_factory):
+    out = tmp_path_factory.mktemp("feed") / "gtfs.zip"
+    convert(EXAMPLES, out, publisher_name="Vale do Rio Claro (ficticia)")
+    return out
+
+
+def read_table(zip_path, name):
+    with zipfile.ZipFile(zip_path) as zf:
+        return list(csv.DictReader(io.StringIO(zf.read(name).decode("utf-8"))))
+
+
+# ---------- converter ----------
+
+def test_convert_produces_all_required_files(feed_zip):
+    with zipfile.ZipFile(feed_zip) as zf:
+        names = set(zf.namelist())
+    for required in ("agency.txt", "stops.txt", "routes.txt", "trips.txt",
+                     "stop_times.txt", "calendar.txt", "feed_info.txt"):
+        assert required in names
+
+
+def test_convert_roundtrip_rows_match_templates(feed_zip):
+    stops = read_table(feed_zip, "stops.txt")
+    assert len(stops) == 6
+    assert stops[0]["stop_id"] == "P01"
+    with open(EXAMPLES / "stop_times.csv", encoding="utf-8") as fh:
+        template_rows = list(csv.DictReader(fh))
+    feed_rows = read_table(feed_zip, "stop_times.txt")
+    assert len(feed_rows) == len(template_rows)
+    assert feed_rows[10]["departure_time"] == "24:20:00"  # after-midnight kept
+
+
+def test_convert_missing_template_fails(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        convert(tmp_path, tmp_path / "x.zip")
+
+
+# ---------- validator ----------
+
+def test_example_feed_is_valid(feed_zip):
+    summary = summarise(validate(feed_zip))
+    assert summary["valid"], summary["issues"]
+    assert summary["errors"] == 0
+
+
+def _broken_feed(feed_zip, tmp_path, mutate):
+    dest = tmp_path / "broken"
+    with zipfile.ZipFile(feed_zip) as zf:
+        zf.extractall(dest)
+    mutate(dest)
+    return dest
+
+
+def test_validator_catches_missing_stop_reference(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "stop_times.txt"
+        p.write_text(p.read_text().replace("P06", "P99"))
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert not summary["valid"]
+    assert any(i["code"] == "unknown_stop" for i in summary["issues"])
+
+
+def test_validator_catches_inverted_times(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "stop_times.txt"
+        text = p.read_text().replace(
+            "T02,07:07:00,07:07:00,P02,2", "T02,06:07:00,06:07:00,P02,2")
+        p.write_text(text)
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "time_goes_backwards" for i in summary["issues"])
+
+
+def test_validator_catches_duplicate_stop_ids(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "stops.txt"
+        p.write_text(p.read_text() + "P01,Copia,-21.0,-48.0,\n")
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "duplicate_id" for i in summary["issues"])
+
+
+def test_validator_catches_missing_file(feed_zip, tmp_path):
+    def mutate(dest):
+        (dest / "routes.txt").unlink()
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "missing_file" for i in summary["issues"])
+
+
+# ---------- timetable ----------
+
+def test_next_departure_weekday(feed_zip):
+    tt = Timetable(feed_zip)
+    deps = tt.next_departures("P01", datetime(2027, 1, 4, 5, 30))  # Monday
+    assert deps[0]["departure"] == datetime(2027, 1, 4, 6, 0)
+    assert deps[0]["route_short_name"] == "1"
+
+
+def test_next_departure_after_midnight(feed_zip):
+    tt = Timetable(feed_zip)
+    # 00:00 on Tuesday: the 24:05 departure of Monday's service day (00:05).
+    deps = tt.next_departures("P02", datetime(2027, 1, 5, 0, 0))
+    assert deps[0]["departure"] == datetime(2027, 1, 5, 0, 5)
+    assert deps[0]["trip_id"] == "T09"
+
+
+def test_no_service_on_sunday(feed_zip):
+    tt = Timetable(feed_zip)
+    deps = tt.next_departures("P01", datetime(2027, 1, 3, 6, 0), limit=1)
+    # Sunday has no service; first departure is Monday 06:00.
+    assert deps[0]["departure"] == datetime(2027, 1, 4, 6, 0)
+
+
+def test_calendar_dates_exception_removes_holiday_service(feed_zip):
+    tt = Timetable(feed_zip)
+    # 2027-01-01 is a Friday but SEMANA is removed by calendar_dates;
+    # the next departure is the Saturday service at 08:00.
+    deps = tt.next_departures("P01", datetime(2027, 1, 1, 5, 0), limit=1)
+    assert deps[0]["departure"] == datetime(2027, 1, 2, 8, 0)
+
+
+def test_saturday_reduced_service(feed_zip):
+    tt = Timetable(feed_zip)
+    deps = tt.next_departures("P01", datetime(2027, 1, 2, 6, 0), limit=5)
+    assert deps[0]["departure"] == datetime(2027, 1, 2, 8, 0)
+    saturday = [d for d in deps if d["departure"].date().isoformat() == "2027-01-02"]
+    assert saturday and all(d["trip_id"] == "T05" for d in saturday)  # line 2 off Sat
+
+
+# ---------- app generation ----------
+
+def test_generate_app_embeds_feed_and_logic(feed_zip, tmp_path):
+    out = tmp_path / "app" / "index.html"
+    info = generate_app(feed_zip, out, lang="pt")
+    html = out.read_text(encoding="utf-8")
+    assert info["stops"] == 6 and info["trips"] == 5
+    assert "Terminal Central" in html
+    assert "nextDeps" in html  # client-side next-departure logic present
+    assert "24:20:00" in html  # after-midnight trip embedded

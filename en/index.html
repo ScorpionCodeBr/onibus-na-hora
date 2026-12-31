@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ônibus na Hora — Municipal GTFS Kit</title>
+<meta name="description" content="From the city hall spreadsheet to a valid GTFS feed, with a plain-language validator and an offline timetable app">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">ÔNIBUS NA HORA</div>
+    <nav class="lang-switch" aria-label="Language">
+      <a href="../pt/">Português</a>
+      <a href="../en/" class="active">English</a>
+      <a href="../es/">Español</a>
+    </nav>
+  </div>
+</header>
+<section class="hero">
+  <div class="hero-inner">
+    <h1>Ônibus na Hora — Municipal GTFS Kit</h1>
+    <p class="subtitle">From the city hall spreadsheet to a valid GTFS feed, with a plain-language validator and an offline timetable app</p>
+    <div class="open-note"><p>The ideas, architecture and methods published here are open: <strong>any country, government, public body or regulator, institution or company may apply and implement them — in whole or in part, as applicable to its competence and legal order — adapting them to its own reality, without any need for authorization.</strong></p></div>
+  </div>
+</section>
+<main>
+<p><strong>Live demo — timetables of the fictional city of Vale do Rio Claro</strong>: <a href="demo.html">demo.html</a></p>
+<p><strong>Technical Note — The Problem, Law 15,432/2026 and the Kit</strong></p>
+<p>operator&#x27;s garage or in the driver&#x27;s memory. With no published data, no map app can show the route, no researcher can measure the service, and the municipality itself cannot oversee what it contracted.</p>
+<p>The numbers show the problem is not missing data — it is missing publication. According to ITDP Brazil (study <em>Inputs for the National Urban Mobility Strategy</em>, 2024), <strong>62% of bus-based public transit systems have data in GTFS format, but only 35% of that data is publicly available</strong>; as for GPS, 75% of systems have the technology, but <strong>only 13% of location data is accessible</strong> to the public or to authorities. Source: ITDP Brazil, https://itdpbrasil.org/diagnostico-realizado-pelo-itdp-aponta-para-necessidade-de-aprimorar-a-regulacao-do-transporte-publico-no-pais-2/ (accessed 2026-12-31).</p>
+<h2>2. The legal clock: Law No. 15,432/2026</h2>
+<p>Law No. 15,432 of June 13, 2026 establishes the legal framework for urban public transit in Brazil (published in the Federal Official Gazette on June 14, 2026; Ministry of Cities, https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/mobilidade-urbana/marco-legal-do-transporte-publico-coletivo, accessed 2026-12-31). Under its art. 44, the law takes effect one year after publication — <strong>June 2027</strong>. Art. 14 requires the service&#x27;s granting authority to actively publish costs, free fares, fare setting, oversight reports and, in item V, <strong>planned and actual service supply</strong> (fleet, routes and distance travelled), among other items.</p>
+<p>Two honest precisions:</p>
+<ul><li>The law <strong>does not name GTFS</strong>. It requires publishing the data; GTFS</li></ul>
+<p>  is the open technical standard through which the apps passengers   already use consume that data. Publishing in GTFS is the cheapest way   to meet the supply-transparency duty — a technical choice, not a   literal command of the law.</p>
+<ul><li>Full legal compliance (costs, fares, indicators) is larger than this</li></ul>
+<p>  kit. This kit covers the timetable and itinerary slice — the part the   passenger feels every day.</p>
+<p>For a small city hall, June 2027 is tomorrow: the bottleneck is not expensive technology, it is that nobody showed, step by step, how to turn the spreadsheet that already exists at the mobility office into the standard file.</p>
+<h2>3. What the kit does</h2>
+<p>Three pieces, all free software, no server required:</p>
+<ol><li><strong>Spreadsheet → GTFS converter.</strong> The municipal clerk fills in simple</li></ol>
+<p>   CSV templates (agency, stops, routes, calendar, trips and times —    editable in any spreadsheet program) and the converter emits the    zipped GTFS feed, in the format Google Maps, transit apps and    researchers already consume.</p>
+<ol><li><strong>Plain-language validator.</strong> Full structural checking: required</li></ol>
+<p>   files and fields, referential integrity (a trip pointing at a    nonexistent stop, an unknown route), time sanity (time going    backwards, duplicated sequence), coordinates and calendar. Every    error comes with an explanation of what is wrong and how to fix it —    written for the clerk who filled the spreadsheet, not for a    programmer.</p>
+<ol><li><strong>Generated offline timetable app.</strong> From the GTFS, the kit generates</li></ol>
+<p>   a static timetable page: the passenger searches a stop and sees the    next departures computed on their own device from the static    schedule. After the first load it works <strong>without internet</strong> —    which matters where the signal is worst exactly at the bus stop.    The demo on this site uses the fictional city of Vale do Rio Claro.</p>
+<h2>4. Honest limits</h2>
+<ul><li><strong>Static data only.</strong> The kit publishes the scheduled timetable. It</li></ul>
+<p>  does not show where the bus is (that is GTFS-Realtime/GPS), does not   predict delays, and does not replace oversight of the service   actually delivered.</p>
+<ul><li><strong>No hardware.</strong> None is needed — not on the bus, not at the stop. If</li></ul>
+<p>  a city one day has GPS, ITDP&#x27;s 13% figure shows that publishing that   data is a separate, later conversation.</p>
+<ul><li><strong>Data quality is spreadsheet quality.</strong> The validator catches</li></ul>
+<p>  structural errors; it cannot know whether the 06:00 departure is the   true one. Checking the spreadsheet with the operator remains a human   task.</p>
+<ul><li><strong>Vale do Rio Claro does not exist.</strong> The demo city is fictional and</li></ul>
+<p>  all of its data is invented for testing.</p>
+<h2>5. How a municipality adopts it</h2>
+<ol><li>Download the CSV templates from <code>examples/</code> and fill them with the</li></ol>
+<p>   real routes.</p>
+<ol><li>Run the converter and the validator; fix what the validator flags.</li><li>Publish <code>gtfs.zip</code> on the city hall website and submit the feed URL</li></ol>
+<p>   to transit aggregators.</p>
+<ol><li>Generate the timetable app and link it from the city hall page —</li></ol>
+<p>   passengers get the timetable with no server for the city to run.</p>
+<ol><li>Repeat at every schedule change. The feed is a file; versioning it</li></ol>
+<p>   is republishing it.</p>
+<hr>
+<h1>Manifesto — Ônibus na Hora</h1>
+<p>The bus timetable is public information. It decides whether a person gets to work, to the doctor and to school — and today, in thousands of municipalities, it is nowhere a passenger can look it up.</p>
+<p>The technology is not missing. Publication is: most systems already have the data; it just never leaves the garage. The new law set a deadline — June 2027. This kit exists so the smallest municipality in the country can meet it with the spreadsheet it already has, without buying a system, hiring a platform, or depending on a vendor.</p>
+<p>Three commitments:</p>
+<ol><li><strong>Open standard or nothing.</strong> GTFS is the format the world already</li></ol>
+<p>   reads. No proprietary format that locks the city in.</p>
+<ol><li><strong>Human language.</strong> A data error is explained to the person who</li></ol>
+<p>   filled the spreadsheet, not to a programmer.</p>
+<ol><li><strong>Offline first.</strong> The timetable must open at the bus stop, with the</li></ol>
+<p>   signal the bus stop actually has.</p>
+<p>Publishing the timetable is the first act of respect for the passenger. Everything else — real time, service oversight, fare integration — comes later, on top of the same open data.</p>
+</main>
+<footer><div class="footer-inner"><span>Ônibus na Hora · Open source under AGPLv3 · A published timetable is respect for the passenger.</span><span>AGPLv3</span></div></footer>
+</body>
+</html>

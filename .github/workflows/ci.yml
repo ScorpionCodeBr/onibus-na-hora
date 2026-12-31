@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test runner
+        run: pip install pytest
+      - name: Run unit tests
+        run: python -m pytest tests/ -q
+      - name: Smoke-test the CLI on the fictional city
+        run: |
+          PYTHONPATH=src python -m onibus_na_hora convert examples/cidade-ficticia /tmp/gtfs.zip
+          PYTHONPATH=src python -m onibus_na_hora validate /tmp/gtfs.zip
+          PYTHONPATH=src python -m onibus_na_hora app /tmp/gtfs.zip /tmp/horarios.html --lang pt
+          PYTHONPATH=src python -m onibus_na_hora next /tmp/gtfs.zip P01 --at "2027-01-04 05:30"

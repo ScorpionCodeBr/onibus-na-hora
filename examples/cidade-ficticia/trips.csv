@@ -1,0 +1,6 @@
+route_id,service_id,trip_id,trip_headsign,direction_id
+L1,SEMANA,T01,Hospital Municipal,0
+L1,SEMANA,T02,Hospital Municipal,0
+L1,SEMANA,T09,Hospital Municipal,0
+L1,SABADO,T05,Hospital Municipal,0
+L2,SEMANA,T07,Bairro Alto da Serra,0

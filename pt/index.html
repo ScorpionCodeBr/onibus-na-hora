@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ônibus na Hora — Kit Municipal de GTFS</title>
+<meta name="description" content="Da planilha da prefeitura ao GTFS válido, com validador em linguagem simples e aplicativo de horários offline">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">ÔNIBUS NA HORA</div>
+    <nav class="lang-switch" aria-label="Language">
+      <a href="../pt/" class="active">Português</a>
+      <a href="../en/">English</a>
+      <a href="../es/">Español</a>
+    </nav>
+  </div>
+</header>
+<section class="hero">
+  <div class="hero-inner">
+    <h1>Ônibus na Hora — Kit Municipal de GTFS</h1>
+    <p class="subtitle">Da planilha da prefeitura ao GTFS válido, com validador em linguagem simples e aplicativo de horários offline</p>
+    <div class="open-note"><p>As ideias, a arquitetura e os métodos aqui publicados são abertos: <strong>qualquer país, governo, órgão público ou regulador, instituição ou empresa pode aplicá-los e implementá-los — no todo ou em parte, no que couber à sua competência e ao seu ordenamento jurídico — adaptando-os à sua realidade, sem necessidade de autorização.</strong></p></div>
+  </div>
+</section>
+<main>
+<p><strong>Demonstração ao vivo — horários da cidade fictícia de Vale do Rio Claro</strong>: <a href="demo.html">demo.html</a></p>
+<p><strong>Nota Técnica — O Problema, a Lei 15.432/2026 e o Kit</strong></p>
+<p>na garagem da operadora ou na memória do motorista. Sem dados publicados, nenhum aplicativo de mapas pode mostrar a linha, nenhum pesquisador pode medir o serviço e o próprio município não consegue fiscalizar o que contratou.</p>
+<p>Os números mostram que o problema não é a ausência de dados, e sim a ausência de publicação. Segundo o ITDP Brasil (estudo <em>Insumos para a Estratégia Nacional de Mobilidade Urbana</em>, 2024), <strong>62% dos sistemas de transporte público coletivo por ônibus possuem dados em formato GTFS, mas apenas 35% desses dados são disponibilizados publicamente</strong>; quanto ao GPS, 75% dos sistemas têm a tecnologia, mas <strong>só 13% dos dados de localização estão acessíveis</strong> à população ou às autoridades. Fonte: ITDP Brasil, https://itdpbrasil.org/diagnostico-realizado-pelo-itdp-aponta-para-necessidade-de-aprimorar-a-regulacao-do-transporte-publico-no-pais-2/ (consultado em 2026-12-31).</p>
+<h2>2. O relógio jurídico: Lei nº 15.432/2026</h2>
+<p>A Lei nº 15.432, de 13 de junho de 2026, institui o marco legal do transporte público coletivo urbano (publicada no Diário Oficial da União em 14 de junho de 2026; Ministério das Cidades, https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/mobilidade-urbana/marco-legal-do-transporte-publico-coletivo, consultado em 2026-12-31). Pelo seu art. 44, a lei entra em vigor um ano após a publicação — <strong>junho de 2027</strong>. O art. 14 impõe ao titular do serviço a transparência ativa de custos, gratuidades, tarifa, relatórios de fiscalização e, no inciso V, da <strong>oferta de serviço planejada e realizada</strong> (frota, linhas e distância percorrida), entre outros itens.</p>
+<p>Duas precisões honestas:</p>
+<ul><li>A lei <strong>não nomeia o GTFS</strong>. Ela exige a publicação dos dados; o GTFS</li></ul>
+<p>  é o padrão técnico aberto com o qual os aplicativos que o passageiro   já usa consomem esses dados. Publicar em GTFS é a forma mais barata de   cumprir a obrigação de transparência da oferta — mas é uma escolha   técnica, não uma imposição literal da lei.</p>
+<ul><li>Cumprir a lei inteira (custos, tarifa, indicadores) é maior do que</li></ul>
+<p>  este kit. Este kit cobre a fatia dos horários e itinerários — a parte   que o passageiro sente todo dia.</p>
+<p>Para uma prefeitura pequena, junho de 2027 é amanhã: o gargalo não é tecnologia cara, é que ninguém mostrou, passo a passo, como transformar a planilha que já existe na secretaria no arquivo padrão.</p>
+<h2>3. O que o kit faz</h2>
+<p>Três peças, todas em software livre e sem servidor:</p>
+<ol><li><strong>Conversor planilha → GTFS.</strong> O servidor municipal preenche modelos</li></ol>
+<p>   CSV simples (agência, pontos, linhas, calendário, viagens e horários —    abertos em qualquer programa de planilha) e o conversor emite o feed    GTFS zipado, no formato que Google Maps, aplicativos de transporte e    pesquisadores já consomem.</p>
+<ol><li><strong>Validador em linguagem simples.</strong> Conferência estrutural completa:</li></ol>
+<p>   arquivos e campos obrigatórios, integridade referencial (viagem que    aponta para ponto inexistente, linha desconhecida), sanidade dos    horários (tempo que anda para trás, sequência duplicada), coordenadas    e calendário. Cada erro vem com a explicação do que está errado e    como corrigir — escrito para o servidor que preencheu a planilha, não    para um programador.</p>
+<ol><li><strong>Aplicativo de horários offline gerado.</strong> A partir do GTFS, o kit</li></ol>
+<p>   gera uma página estática de horários: o passageiro busca o ponto e vê    as próximas saídas calculadas no próprio aparelho, a partir do    horário programado. Depois do primeiro acesso, funciona <strong>sem    internet</strong> — importante onde o sinal é ruim justamente no ponto de    ônibus. A demonstração neste site usa a cidade fictícia de Vale do    Rio Claro.</p>
+<h2>4. Limites honestos</h2>
+<ul><li><strong>Dados estáticos apenas.</strong> O kit publica o horário programado. Ele</li></ul>
+<p>  não mostra onde o ônibus está (isso é GTFS-Realtime/GPS), não prevê   atrasos e não substitui a fiscalização da oferta realizada.</p>
+<ul><li><strong>Sem hardware.</strong> Nenhum equipamento é necessário — nem no ônibus, nem</li></ul>
+<p>  no ponto. Se um dia o município tiver GPS, os 13% do ITDP mostram que   publicar esses dados é outra conversa, posterior.</p>
+<ul><li><strong>A qualidade do dado é a qualidade da planilha.</strong> O validador pega</li></ul>
+<p>  erros estruturais; ele não sabe se o horário das 06:00 é o horário   verdadeiro. Conferir a planilha com a operadora continua sendo tarefa   humana.</p>
+<ul><li><strong>Vale do Rio Claro não existe.</strong> A cidade de demonstração é fictícia</li></ul>
+<p>  e todos os seus dados são inventados para teste.</p>
+<h2>5. Como um município adota</h2>
+<ol><li>Baixar os modelos CSV de <code>examples/</code> e preencher com as linhas reais.</li><li>Rodar o conversor e o validador; corrigir o que o validador apontar.</li><li>Publicar o <code>gtfs.zip</code> no site da prefeitura e enviar o endereço do</li></ol>
+<p>   feed aos agregadores de transporte.</p>
+<ol><li>Gerar o aplicativo de horários e linkar na página da prefeitura —</li></ol>
+<p>   o passageiro ganha a tabela sem a prefeitura manter servidor algum.</p>
+<ol><li>Repetir a cada mudança de horário. O feed é um arquivo; versionar é</li></ol>
+<p>   republicar.</p>
+<hr>
+<h1>Manifesto — Ônibus na Hora</h1>
+<p>O horário do ônibus é informação pública. Ele decide se a pessoa chega ao trabalho, à consulta e à escola — e hoje, em milhares de municípios, ele não está em lugar nenhum que o passageiro possa consultar.</p>
+<p>Não falta tecnologia. Falta publicação: a maioria dos sistemas já tem os dados; eles apenas não saem da garagem. A lei nova deu um prazo — junho de 2027. Este kit existe para que o menor município do país cumpra esse prazo com a planilha que já tem, sem comprar sistema, sem contratar plataforma, sem depender de fornecedor.</p>
+<p>Três compromissos:</p>
+<ol><li><strong>Padrão aberto ou nada.</strong> GTFS é o formato que o mundo já lê. Nada</li></ol>
+<p>   de formato proprietário que prenda o município.</p>
+<ol><li><strong>Linguagem de gente.</strong> Erro de dado se explica para quem preencheu</li></ol>
+<p>   a planilha, não para programador.</p>
+<ol><li><strong>Offline primeiro.</strong> A tabela tem que abrir no ponto de ônibus, com</li></ol>
+<p>   o sinal que o ponto de ônibus tem.</p>
+<p>Publicar o horário é o primeiro ato de respeito ao passageiro. O resto — tempo real, fiscalização da oferta, integração tarifária — vem depois, sobre o mesmo dado aberto.</p>
+</main>
+<footer><div class="footer-inner"><span>Ônibus na Hora · Código aberto sob AGPLv3 · Horário publicado é respeito ao passageiro.</span><span>AGPLv3</span></div></footer>
+</body>
+</html>

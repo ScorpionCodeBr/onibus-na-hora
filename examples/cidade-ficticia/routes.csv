@@ -1,0 +1,3 @@
+route_id,agency_id,route_short_name,route_long_name,route_type,route_desc
+L1,VMR1,1,Terminal Central - Hospital Municipal,3,Linha principal
+L2,VMR1,2,Terminal Central - Bairro Alto da Serra,3,Linha de bairro

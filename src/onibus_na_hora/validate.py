@@ -1,0 +1,189 @@
+"""GTFS structural validator with plain-language reports.
+
+Every finding is an Issue(level, code, message) where the message is
+written for a non-technical clerk: what is wrong, where, and how to fix it.
+"""
+
+from collections import Counter, namedtuple
+from datetime import datetime
+
+from .gtfsio import parse_gtfs_time, read_feed
+
+Issue = namedtuple("Issue", ["level", "code", "message"])
+
+REQUIRED_FILES = ["agency", "stops", "routes", "trips", "stop_times"]
+REQUIRED_FIELDS = {
+    "agency": ["agency_name", "agency_url", "agency_timezone"],
+    "stops": ["stop_id", "stop_name", "stop_lat", "stop_lon"],
+    "routes": ["route_id", "route_type"],
+    "trips": ["route_id", "service_id", "trip_id"],
+    "stop_times": ["trip_id", "arrival_time", "departure_time", "stop_id",
+                   "stop_sequence"],
+    "calendar": ["service_id", "monday", "tuesday", "wednesday", "thursday",
+                 "friday", "saturday", "sunday", "start_date", "end_date"],
+    "calendar_dates": ["service_id", "date", "exception_type"],
+}
+
+
+def _dup_check(rows, field, table, issues):
+    counts = Counter(r.get(field, "") for r in rows)
+    for value, n in counts.items():
+        if value and n > 1:
+            issues.append(Issue(
+                "error", "duplicate_id",
+                f"{table}: the code '{value}' in column {field} appears "
+                f"{n} times. Each code must be unique — rename the duplicates."))
+
+
+def validate(source):
+    tables = read_feed(source)
+    issues = []
+
+    for name in REQUIRED_FILES:
+        if name not in tables:
+            issues.append(Issue(
+                "error", "missing_file",
+                f"The file {name}.txt is missing. A GTFS feed must contain "
+                f"it — check that the converter ran on all templates."))
+    if "calendar" not in tables and "calendar_dates" not in tables:
+        issues.append(Issue(
+            "error", "missing_file",
+            "Neither calendar.txt nor calendar_dates.txt exists. Without "
+            "one of them, no app can tell on which days the buses run."))
+    if any(i.code == "missing_file" for i in issues):
+        return issues
+
+    for table, fields in REQUIRED_FIELDS.items():
+        if table not in tables:
+            continue
+        for row in tables[table]:
+            for field in fields:
+                if not (row.get(field) or "").strip():
+                    issues.append(Issue(
+                        "error", "empty_field",
+                        f"{table}: a row has an empty {field}. Fill it in "
+                        f"the spreadsheet and convert again. Row: "
+                        f"{ {k: v for k, v in row.items() if v} }"))
+                    break
+
+    _dup_check(tables.get("stops", []), "stop_id", "stops", issues)
+    _dup_check(tables.get("routes", []), "route_id", "routes", issues)
+    _dup_check(tables.get("trips", []), "trip_id", "trips", issues)
+    _dup_check(tables.get("calendar", []), "service_id", "calendar", issues)
+
+    stop_ids = {r["stop_id"] for r in tables["stops"]}
+    route_ids = {r["route_id"] for r in tables["routes"]}
+    trip_ids = {r["trip_id"] for r in tables["trips"]}
+    service_ids = ({r["service_id"] for r in tables.get("calendar", [])}
+                   | {r["service_id"] for r in tables.get("calendar_dates", [])})
+
+    for row in tables["trips"]:
+        if row["route_id"] not in route_ids:
+            issues.append(Issue(
+                "error", "unknown_route",
+                f"trips: trip '{row['trip_id']}' refers to route "
+                f"'{row['route_id']}', which does not exist in routes. "
+                f"Add the route or correct the code."))
+        if row["service_id"] not in service_ids:
+            issues.append(Issue(
+                "error", "unknown_service",
+                f"trips: trip '{row['trip_id']}' refers to service "
+                f"'{row['service_id']}', which does not exist in calendar. "
+                f"Add the service calendar or correct the code."))
+
+    by_trip = {}
+    for row in tables["stop_times"]:
+        by_trip.setdefault(row["trip_id"], []).append(row)
+        if row["stop_id"] not in stop_ids:
+            issues.append(Issue(
+                "error", "unknown_stop",
+                f"stop_times: trip '{row['trip_id']}' stops at "
+                f"'{row['stop_id']}', which does not exist in stops. Add "
+                f"the stop to the stops spreadsheet or correct the code."))
+        if row["trip_id"] not in trip_ids:
+            issues.append(Issue(
+                "error", "unknown_trip",
+                f"stop_times: times were given for trip '{row['trip_id']}', "
+                f"which does not exist in trips. Add the trip or remove "
+                f"these rows."))
+
+    for trip_id, rows in by_trip.items():
+        try:
+            seqs = [int(r["stop_sequence"]) for r in rows]
+        except ValueError:
+            issues.append(Issue(
+                "error", "bad_sequence",
+                f"stop_times: trip '{trip_id}' has a stop_sequence that is "
+                f"not a whole number. Use 1, 2, 3... in travel order."))
+            continue
+        if len(set(seqs)) != len(seqs):
+            issues.append(Issue(
+                "error", "duplicate_sequence",
+                f"stop_times: trip '{trip_id}' repeats a stop_sequence "
+                f"number. Each stop of a trip needs its own number."))
+        ordered = sorted(rows, key=lambda r: int(r["stop_sequence"]))
+        last = -1
+        for row in ordered:
+            for field in ("arrival_time", "departure_time"):
+                try:
+                    secs = parse_gtfs_time(row[field])
+                except (ValueError, IndexError):
+                    issues.append(Issue(
+                        "error", "bad_time",
+                        f"stop_times: trip '{trip_id}' has {field} "
+                        f"'{row[field]}', which is not a valid time. Use "
+                        f"HH:MM:SS (hours above 24 are allowed after "
+                        f"midnight, e.g. 25:10:00)."))
+                    secs = last
+                if secs < last:
+                    issues.append(Issue(
+                        "error", "time_goes_backwards",
+                        f"stop_times: on trip '{trip_id}', the time at stop "
+                        f"'{row['stop_id']}' ({row[field]}) is earlier than "
+                        f"the previous stop. Times must always move "
+                        f"forward along the trip — check for a typo."))
+                last = max(last, secs)
+
+    for row in tables["stops"]:
+        try:
+            lat, lon = float(row["stop_lat"]), float(row["stop_lon"])
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError
+        except ValueError:
+            issues.append(Issue(
+                "error", "bad_coordinates",
+                f"stops: stop '{row['stop_id']}' has invalid coordinates "
+                f"({row['stop_lat']}, {row['stop_lon']}). Copy them from a "
+                f"map, with a dot as decimal separator."))
+
+    for row in tables.get("calendar", []):
+        try:
+            start = datetime.strptime(row["start_date"], "%Y%m%d")
+            end = datetime.strptime(row["end_date"], "%Y%m%d")
+            if end < start:
+                issues.append(Issue(
+                    "error", "calendar_inverted",
+                    f"calendar: service '{row['service_id']}' ends "
+                    f"({row['end_date']}) before it starts "
+                    f"({row['start_date']}). Swap or correct the dates."))
+        except ValueError:
+            issues.append(Issue(
+                "error", "bad_date",
+                f"calendar: service '{row['service_id']}' has a date that "
+                f"is not in YYYYMMDD format (e.g. 20270104)."))
+        if not any((row.get(d) or "").strip() == "1" for d in
+                   ("monday", "tuesday", "wednesday", "thursday", "friday",
+                    "saturday", "sunday")):
+            issues.append(Issue(
+                "warning", "service_never_runs",
+                f"calendar: service '{row['service_id']}' has 0 on every "
+                f"weekday, so it never runs. Mark at least one day with 1."))
+
+    return issues
+
+
+def summarise(issues):
+    errors = sum(1 for i in issues if i.level == "error")
+    warnings = sum(1 for i in issues if i.level == "warning")
+    return {"valid": errors == 0, "errors": errors, "warnings": warnings,
+            "issues": [i._asdict() for i in issues]}
