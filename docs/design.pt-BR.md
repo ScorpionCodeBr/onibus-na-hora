@@ -70,7 +70,16 @@ Três peças, todas em software livre e sem servidor:
    pagamento e referências em linguagem simples, e o aplicativo de
    horários mostra a tarifa ao passageiro. Sem os modelos, o feed
    continua válido — tarifa é camada opcional do GTFS.
-4. **Aplicativo de horários offline gerado.** A partir do GTFS, o kit
+4. **Trajetos no mapa (opcional).** Se o município preencher o modelo
+   `shapes.csv` — uma lista simples de pontos do mapa, uma linha por
+   ponto na ordem da viagem — e ligar cada viagem a um `shape_id` em
+   `trips.csv`, o conversor emite `shapes.txt` no feed, o validador
+   confere coordenadas, sequência dos pontos e referências das viagens
+   em linguagem simples, e o aplicativo de horários desenha o trajeto
+   como mapa esquemático feito só desses pontos (sem mapa de ruas, por
+   isso continua offline). Sem o modelo, o feed continua válido —
+   trajeto é camada opcional do GTFS.
+5. **Aplicativo de horários offline gerado.** A partir do GTFS, o kit
    gera uma página estática de horários: o passageiro busca o ponto e vê
    as próximas saídas calculadas no próprio aparelho, a partir do
    horário programado. Depois do primeiro acesso, funciona **sem

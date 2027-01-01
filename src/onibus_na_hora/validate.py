@@ -25,6 +25,8 @@ REQUIRED_FIELDS = {
     "fare_attributes": ["fare_id", "price", "currency_type",
                         "payment_method"],
     "fare_rules": ["fare_id"],
+    "shapes": ["shape_id", "shape_pt_lat", "shape_pt_lon",
+               "shape_pt_sequence"],
 }
 
 
@@ -79,6 +81,8 @@ def validate(source):
     stop_ids = {r["stop_id"] for r in tables["stops"]}
     route_ids = {r["route_id"] for r in tables["routes"]}
     trip_ids = {r["trip_id"] for r in tables["trips"]}
+    shape_ids = {r["shape_id"] for r in tables.get("shapes", [])
+                 if r.get("shape_id")}
     service_ids = ({r["service_id"] for r in tables.get("calendar", [])}
                    | {r["service_id"] for r in tables.get("calendar_dates", [])})
 
@@ -89,6 +93,14 @@ def validate(source):
                 f"trips: trip '{row['trip_id']}' refers to route "
                 f"'{row['route_id']}', which does not exist in routes. "
                 f"Add the route or correct the code."))
+        shape_ref = (row.get("shape_id") or "").strip()
+        if shape_ref and shape_ref not in shape_ids:
+            issues.append(Issue(
+                "error", "unknown_shape",
+                f"trips: trip '{row['trip_id']}' refers to shape "
+                f"'{shape_ref}', which does not exist in shapes. Add the "
+                f"shape points to the shapes spreadsheet or correct the "
+                f"code."))
         if row["service_id"] not in service_ids:
             issues.append(Issue(
                 "error", "unknown_service",
@@ -271,6 +283,71 @@ def validate(source):
                     f"{field} '{zone}', but no stop has that zone_id. "
                     f"Fill the zone_id column in stops or correct the "
                     f"code."))
+
+    # ---- shapes (optional table: checked only when present) ----
+    by_shape = {}
+    for row in tables.get("shapes", []):
+        by_shape.setdefault(row.get("shape_id", ""), []).append(row)
+    for shape_id, rows in by_shape.items():
+        label = shape_id or "?"
+        if len(rows) < 2:
+            issues.append(Issue(
+                "warning", "shape_too_short",
+                f"shapes: shape '{label}' has only {len(rows)} point(s). "
+                f"A drawn route needs at least 2 map points — add the "
+                f"points of the route, in travel order, to the shapes "
+                f"spreadsheet."))
+        seqs = []
+        last_dist = None
+        def _seq_key(r):
+            try:
+                return int(r.get("shape_pt_sequence", ""))
+            except ValueError:
+                return 0
+        for row in sorted(rows, key=_seq_key):
+            try:
+                lat = float(row["shape_pt_lat"])
+                lon = float(row["shape_pt_lon"])
+                if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                    raise ValueError
+            except (ValueError, KeyError):
+                issues.append(Issue(
+                    "error", "bad_shape_coordinates",
+                    f"shapes: shape '{label}' has a point with invalid "
+                    f"coordinates ({row.get('shape_pt_lat', '')}, "
+                    f"{row.get('shape_pt_lon', '')}). Copy them from a "
+                    f"map, with a dot as decimal separator."))
+            try:
+                seqs.append(int(row["shape_pt_sequence"]))
+            except (ValueError, KeyError):
+                issues.append(Issue(
+                    "error", "bad_shape_sequence",
+                    f"shapes: shape '{label}' has a shape_pt_sequence "
+                    f"'{row.get('shape_pt_sequence', '')}' that is not a "
+                    f"whole number. Use 1, 2, 3... in the order the bus "
+                    f"travels."))
+            dist = (row.get("shape_dist_traveled") or "").strip()
+            if dist:
+                try:
+                    dist_value = float(dist)
+                    if dist_value < 0 or (last_dist is not None
+                                          and dist_value < last_dist):
+                        raise ValueError
+                    last_dist = dist_value
+                except ValueError:
+                    issues.append(Issue(
+                        "error", "bad_shape_dist",
+                        f"shapes: shape '{label}' has "
+                        f"shape_dist_traveled '{dist}'. Write the distance "
+                        f"from the start of the route, never negative and "
+                        f"never going backwards, or leave the column "
+                        f"empty."))
+        if len(seqs) != len(set(seqs)):
+            issues.append(Issue(
+                "error", "duplicate_shape_sequence",
+                f"shapes: shape '{label}' repeats a shape_pt_sequence "
+                f"number. Each point of a shape needs its own number, in "
+                f"travel order."))
 
     return issues
 

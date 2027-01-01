@@ -230,3 +230,94 @@ def test_app_shows_fare_when_present(feed_zip, tmp_path):
     assert "fare_attributes" in html
     assert "4.50" in html and "BRL" in html
     assert "Tarifa" in html
+
+
+# ---------- shapes (C2) ----------
+
+def test_convert_includes_shapes_and_trip_links(feed_zip):
+    with zipfile.ZipFile(feed_zip) as zf:
+        assert "shapes.txt" in set(zf.namelist())
+    shapes = read_table(feed_zip, "shapes.txt")
+    assert len(shapes) == 12
+    assert [r["shape_pt_sequence"] for r in shapes
+            if r["shape_id"] == "SHP1"] == ["1", "2", "3", "4", "5", "6", "7"]
+    trips = read_table(feed_zip, "trips.txt")
+    assert {r["trip_id"]: r["shape_id"] for r in trips} == {
+        "T01": "SHP1", "T02": "SHP1", "T09": "SHP1", "T05": "SHP1",
+        "T07": "SHP2"}
+
+
+def test_shapes_are_optional(tmp_path):
+    src = tmp_path / "sem-trajetos"
+    shutil.copytree(EXAMPLES, src)
+    (src / "shapes.csv").unlink()
+    out = tmp_path / "gtfs.zip"
+    summary = convert(src, out)
+    assert "shapes" not in summary["counts"]
+    # trips still carry shape_id values, so validation must flag them
+    summary_v = summarise(validate(out))
+    assert any(i["code"] == "unknown_shape" for i in summary_v["issues"])
+
+
+def test_shape_points_in_travel_order(feed_zip):
+    tt = Timetable(feed_zip)
+    points = tt.shape_points("SHP2")
+    assert len(points) == 5
+    assert points[0] == (-21.5501, -48.3001)
+    assert points[-1] == (-21.5587, -48.3104)
+    assert tt.shape_points("INEXISTENTE") == []
+
+
+def test_validator_catches_unknown_shape(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "trips.txt"
+        p.write_text(p.read_text().replace("SHP1", "SHP9"))
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "unknown_shape" for i in summary["issues"])
+
+
+def test_validator_catches_bad_shape_coordinates(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "shapes.txt"
+        p.write_text(p.read_text().replace("-21.549150", "-91.549150"))
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "bad_shape_coordinates"
+               for i in summary["issues"])
+
+
+def test_validator_catches_duplicate_shape_sequence(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "shapes.txt"
+        p.write_text(p.read_text() + "SHP2,-21.556000,-48.308000,4,\n")
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "duplicate_shape_sequence"
+               for i in summary["issues"])
+
+
+def test_validator_catches_bad_shape_sequence(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "shapes.txt"
+        p.write_text(p.read_text().replace(
+            "SHP2,-21.551200,-48.302650,2,", "SHP2,-21.551200,-48.302650,dois,"))
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "bad_shape_sequence" for i in summary["issues"])
+
+
+def test_validator_warns_shape_too_short(feed_zip, tmp_path):
+    def mutate(dest):
+        p = dest / "shapes.txt"
+        rows = [r for r in p.read_text().splitlines()
+                if not r.startswith("SHP2,")]
+        rows.append("SHP2,-21.550100,-48.300100,1,")
+        p.write_text("\n".join(rows) + "\n")
+    summary = summarise(validate(_broken_feed(feed_zip, tmp_path, mutate)))
+    assert any(i["code"] == "shape_too_short" for i in summary["issues"])
+
+
+def test_app_draws_route_shape(feed_zip, tmp_path):
+    out = tmp_path / "app.html"
+    generate_app(feed_zip, out, lang="pt")
+    html = out.read_text(encoding="utf-8")
+    assert '"shapes"' in html and "SHP1" in html and "SHP2" in html
+    assert "polyline" in html  # route drawn as an SVG polyline, offline
+    assert "Mapa do trajeto" in html

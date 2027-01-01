@@ -24,7 +24,13 @@ paso para el municipio pequeño:
    `fare_rules`, el feed lleva la tarifa (precio, moneda, forma de
    pago, transbordo); el validador la revisa y la aplicación la
    muestra. Sin ellos, el feed sigue siendo válido.
-4. **Aplicación de horarios sin conexión.** Una página HTML estática
+4. **Recorridos en el mapa (opcional).** Complete `shapes` con una lista
+   de puntos del mapa (una fila por punto, en el orden del viaje) y
+   vincule los viajes a un `shape_id`; el feed lleva `shapes.txt`, el
+   validador revisa los puntos y la aplicación dibuja el recorrido como
+   mapa esquemático (sin mapa de calles, sin conexión). Sin él, el feed
+   sigue siendo válido.
+5. **Aplicación de horarios sin conexión.** Una página HTML estática
    generada del feed: el pasajero busca la parada y ve las próximas
    salidas programadas, calculadas en su propio aparato. Después del
    primer acceso, funciona sin internet.

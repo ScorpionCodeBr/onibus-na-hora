@@ -3,9 +3,12 @@ fill in any spreadsheet program) into a valid GTFS zip.
 
 Input folder: agency.csv, stops.csv, routes.csv, calendar.csv, trips.csv,
 stop_times.csv (see examples/cidade-ficticia). Optional inputs:
-calendar_dates.csv, fare_attributes.csv and fare_rules.csv — when a city
-fills them in, they are converted too. Output: a GTFS feed zip with the
-corresponding .txt files plus a generated feed_info.txt.
+calendar_dates.csv, fare_attributes.csv, fare_rules.csv and
+shapes.csv — when a city fills them in, they are converted too.
+shapes.csv is a simple list of map points (one row per point, in travel
+order) that describes the line a route draws on the map; trips.csv may
+carry a shape_id column linking each trip to its shape. Output: a GTFS
+feed zip with the corresponding .txt files plus a generated feed_info.txt.
 """
 
 import csv
@@ -17,7 +20,8 @@ from pathlib import Path
 from . import __version__
 
 REQUIRED_INPUTS = ["agency", "stops", "routes", "calendar", "trips", "stop_times"]
-OPTIONAL_INPUTS = ["calendar_dates", "fare_attributes", "fare_rules"]
+OPTIONAL_INPUTS = ["calendar_dates", "fare_attributes", "fare_rules",
+                   "shapes"]
 
 # Columns kept (and their order) for each GTFS table.
 COLUMNS = {
@@ -30,7 +34,7 @@ COLUMNS = {
     "calendar": ["service_id", "monday", "tuesday", "wednesday", "thursday",
                  "friday", "saturday", "sunday", "start_date", "end_date"],
     "trips": ["route_id", "service_id", "trip_id", "trip_headsign",
-              "direction_id"],
+              "direction_id", "shape_id"],
     "stop_times": ["trip_id", "arrival_time", "departure_time", "stop_id",
                    "stop_sequence"],
     "calendar_dates": ["service_id", "date", "exception_type"],
@@ -41,6 +45,8 @@ COLUMNS = {
                         "transfer_duration"],
     "fare_rules": ["fare_id", "route_id", "origin_id", "destination_id",
                    "contains_id"],
+    "shapes": ["shape_id", "shape_pt_lat", "shape_pt_lon",
+               "shape_pt_sequence", "shape_dist_traveled"],
 }
 
 

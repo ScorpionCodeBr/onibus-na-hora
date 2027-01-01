@@ -22,9 +22,9 @@ for it.
 | B3 | Trilingual site with the live demo app embedded | done |
 | B4 | Test suite: converter round-trip, seeded validator errors, timetable edge cases | done |
 | C1 | Fares support (fare_attributes / fare_rules templates + validation) | done |
-| C2 | Shapes support (shapes.txt template from a list of map points, drawn route in the app) | open |
+| C2 | Shapes support (shapes.txt template from a list of map points, drawn route in the app) | done |
 
-**Progress: 11/12 = 92% of v1.0.** Version stays 0.1.x until 12/12.
+**Progress: 12/12 = 100% of v1.0.** Version 1.0.0.
 
 Post-v1.0, explicitly outside the ruler: GTFS-Realtime (needs vehicle
 GPS — hardware and operations, not code alone), a hosted multi-city

@@ -20,7 +20,12 @@ kit is the step-by-step bridge for a small municipality:
    feed carries the fare (price, currency, payment method, transfers);
    the validator checks them and the app shows the fare. Without them
    the feed stays valid.
-4. **Offline timetable app.** One static HTML page generated from the
+4. **Shapes (optional).** Fill `shapes` with a list of map points (one
+   row per point, in travel order) and link trips to a `shape_id`; the
+   feed carries `shapes.txt`, the validator checks the points, and the
+   app draws the route as a schematic map (no street tiles, offline).
+   Without it the feed stays valid.
+5. **Offline timetable app.** One static HTML page generated from the
    feed: passengers search a stop and see the next scheduled departures,
    computed on-device. After the first load it works without internet.
 

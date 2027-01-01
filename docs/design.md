@@ -69,7 +69,16 @@ Three pieces, all free software, no server required:
    payment method and references in plain language, and the timetable
    app shows the fare to the passenger. Without the templates, the feed
    stays valid — fares are an optional GTFS layer.
-4. **Generated offline timetable app.** From the GTFS, the kit generates
+4. **Shapes (optional).** If the municipality fills in the
+   `shapes.csv` template — a simple list of map points, one row per
+   point in travel order — and links each trip to a `shape_id` in
+   `trips.csv`, the converter emits `shapes.txt` in the feed, the
+   validator checks coordinates, point sequence and trip references in
+   plain language, and the timetable app draws the route as a schematic
+   map built only from those points (no street-map tiles, so it stays
+   offline). Without the template, the feed stays valid — shapes are an
+   optional GTFS layer.
+5. **Generated offline timetable app.** From the GTFS, the kit generates
    a static timetable page: the passenger searches a stop and sees the
    next departures computed on their own device from the static
    schedule. After the first load it works **without internet** —

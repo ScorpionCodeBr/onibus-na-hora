@@ -23,7 +23,12 @@ V). Este kit é a ponte passo a passo para o município pequeno:
    `fare_rules`, o feed leva a tarifa (preço, moeda, forma de
    pagamento, integração); o validador confere e o aplicativo mostra a
    tarifa. Sem eles, o feed continua válido.
-4. **Aplicativo de horários offline.** Uma página HTML estática gerada
+4. **Trajetos no mapa (opcional).** Preencha `shapes` com uma lista de
+   pontos do mapa (uma linha por ponto, na ordem da viagem) e ligue as
+   viagens a um `shape_id`; o feed leva `shapes.txt`, o validador confere
+   os pontos e o aplicativo desenha o trajeto como mapa esquemático (sem
+   mapa de ruas, offline). Sem ele, o feed continua válido.
+5. **Aplicativo de horários offline.** Uma página HTML estática gerada
    do feed: o passageiro busca o ponto e vê as próximas saídas
    programadas, calculadas no próprio aparelho. Depois do primeiro
    acesso, funciona sem internet.

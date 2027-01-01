@@ -2,4 +2,4 @@
 GTFS feed, a plain-language validator, and a generated offline timetable
 app. Standard library only."""
 
-__version__ = "0.1.1"
+__version__ = "1.0.0"

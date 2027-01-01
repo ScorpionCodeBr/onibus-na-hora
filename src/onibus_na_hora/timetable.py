@@ -79,6 +79,24 @@ class Timetable:
         results.sort(key=lambda r: r["departure"])
         return results[:limit]
 
+    def shape_points(self, shape_id):
+        """Ordered (lat, lon) points of a shape, as floats, in travel order."""
+        rows = [r for r in self.tables.get("shapes", [])
+                if r.get("shape_id") == shape_id]
+        def _key(r):
+            try:
+                return int(r.get("shape_pt_sequence", ""))
+            except ValueError:
+                return 0
+        points = []
+        for r in sorted(rows, key=_key):
+            try:
+                points.append((float(r["shape_pt_lat"]),
+                               float(r["shape_pt_lon"])))
+            except (ValueError, KeyError):
+                continue
+        return points
+
     def feed_json(self):
         return {
             "stops": self.tables.get("stops", []),
@@ -89,6 +107,7 @@ class Timetable:
             "calendar_dates": self.tables.get("calendar_dates", []),
             "fare_attributes": self.tables.get("fare_attributes", []),
             "fare_rules": self.tables.get("fare_rules", []),
+            "shapes": self.tables.get("shapes", []),
         }
 
 
@@ -104,10 +123,13 @@ h1{font-size:1.4rem} input,select{width:100%;padding:12px;font-size:1rem;border-
 .dep{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e2e8f0}
 .dep:last-child{border-bottom:none}.time{font-weight:700;font-size:1.2rem}
 .note{color:#b9c6d8;font-size:.9rem}
+.mapbox{background:#fff;border-radius:10px;padding:10px;margin-top:12px}
+.mapbox svg{width:100%;height:auto;display:block}
 </style></head><body><main>
 <h1>__TITLE__</h1>
 <p class="note">__SUBTITLE__</p>
 <div id="fares"></div>
+<div id="map"></div>
 <label>__PICK_STOP__</label>
 <input id="q" list="stops" placeholder="...">
 <datalist id="stops"></datalist>
@@ -152,6 +174,31 @@ if (FEED.fare_attributes && FEED.fare_attributes.length){
     '<div class="dep"><span>__FARE__</span><span class="time">' +
     f.price + ' ' + f.currency_type + '</span></div>').join("") + '</div>';
 }
+const mapBox = document.getElementById("map");
+if (FEED.shapes && FEED.shapes.length){
+  const byShape = {};
+  FEED.shapes.forEach(s => { (byShape[s.shape_id] = byShape[s.shape_id] || []).push(s); });
+  Object.values(byShape).forEach(rows => rows.sort((a,b) => Number(a.shape_pt_sequence) - Number(b.shape_pt_sequence)));
+  const pts = [];
+  Object.values(byShape).forEach(rows => rows.forEach(r => pts.push([Number(r.shape_pt_lat), Number(r.shape_pt_lon)])));
+  FEED.stops.forEach(s => pts.push([Number(s.stop_lat), Number(s.stop_lon)]));
+  const lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
+  const minLa = Math.min(...lats), maxLa = Math.max(...lats), minLo = Math.min(...lons), maxLo = Math.max(...lons);
+  const W = 720, H = 420, PAD = 24;
+  const X = lo => PAD + (lo - minLo) / ((maxLo - minLo) || 1) * (W - 2*PAD);
+  const Y = la => H - PAD - (la - minLa) / ((maxLa - minLa) || 1) * (H - 2*PAD);
+  const colors = ["#b8860b", "#2563eb", "#15803d", "#dc2626", "#7c3aed"];
+  let svg = '<div class="mapbox"><strong>__ROUTE_MAP__</strong><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="__ROUTE_MAP__">';
+  Object.keys(byShape).sort().forEach((sid, i) => {
+    const line = byShape[sid].map(r => X(Number(r.shape_pt_lon)).toFixed(1) + "," + Y(Number(r.shape_pt_lat)).toFixed(1)).join(" ");
+    svg += '<polyline points="' + line + '" fill="none" stroke="' + colors[i % colors.length] + '" stroke-width="4" stroke-linejoin="round"><title>' + sid + '</title></polyline>';
+  });
+  FEED.stops.forEach(s => {
+    svg += '<circle cx="' + X(Number(s.stop_lon)).toFixed(1) + '" cy="' + Y(Number(s.stop_lat)).toFixed(1) + '" r="6" fill="#111"><title>' + s.stop_name + '</title></circle>';
+  });
+  svg += "</svg></div>";
+  mapBox.innerHTML = svg;
+}
 const q = document.getElementById("q"), dl = document.getElementById("stops"), out = document.getElementById("out");
 FEED.stops.forEach(s => { const o = document.createElement("option"); o.value = s.stop_name; o.dataset.id = s.stop_id; dl.appendChild(o); });
 q.addEventListener("change", () => {
@@ -171,13 +218,13 @@ q.addEventListener("change", () => {
 
 TEXTS = {
     "pt": dict(title="Horários de Ônibus", subtitle="Horários programados (dados estáticos). Sem previsão em tempo real.",
-               pick="Escolha o ponto de ônibus", fare="Tarifa", no="Nenhuma saída encontrada nos próximos dias para este ponto.",
+               pick="Escolha o ponto de ônibus", fare="Tarifa", map="Mapa do trajeto (desenho esquemático, sem mapa de ruas)", no="Nenhuma saída encontrada nos próximos dias para este ponto.",
                offline="Feito com Ônibus na Hora. Depois do primeiro acesso, esta página funciona sem internet."),
     "en": dict(title="Bus Timetable", subtitle="Scheduled times (static data). No real-time prediction.",
-               pick="Choose your bus stop", fare="Fare", no="No departures found in the next days for this stop.",
+               pick="Choose your bus stop", fare="Fare", map="Route map (schematic drawing, no street map)", no="No departures found in the next days for this stop.",
                offline="Made with Ônibus na Hora. After the first load, this page works without internet."),
     "es": dict(title="Horarios de Autobús", subtitle="Horarios programados (datos estáticos). Sin predicción en tiempo real.",
-               pick="Elige tu parada", fare="Tarifa", no="No se encontraron salidas en los próximos días para esta parada.",
+               pick="Elige tu parada", fare="Tarifa", map="Mapa del recorrido (dibujo esquemático, sin mapa de calles)", no="No se encontraron salidas en los próximos días para esta parada.",
                offline="Hecho con Ônibus na Hora. Después de la primera carga, esta página funciona sin internet."),
 }
 
@@ -191,6 +238,7 @@ def generate_app(source, out_path, lang="pt"):
             .replace("__SUBTITLE__", texts["subtitle"])
             .replace("__PICK_STOP__", texts["pick"])
             .replace("__FARE__", texts["fare"])
+            .replace("__ROUTE_MAP__", texts["map"])
             .replace("__NO_SERVICE__", texts["no"])
             .replace("__OFFLINE_NOTE__", texts["offline"])
             .replace("__FEED_JSON__", json.dumps(tt.feed_json(),
